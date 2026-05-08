@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>📍 GeoTracker - Monitoreo en Tiempo Real</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0f1923;
+            --bg-secondary: #1a2733;
+            --bg-card: #223344;
+            --accent: #00d4ff;
+            --accent2: #7c3aed;
+            --green: #00e676;
+            --red: #ff5252;
+            --orange: #ffab40;
+            --text: #e0e0e0;
+            --text-muted: #8899aa;
+            --border: #2a3a4a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ============ PANTALLA LOGIN ============ */
+        #loginScreen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f1923 0%, #1a1a3e 50%, #0f1923 100%);
+            padding: 20px;
+        }
+
+        .login-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 50px 40px;
+            width: 100%;
+            max-width: 480px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        .login-logo {
+            font-size: 64px;
+            margin-bottom: 10px;
+        }
+
+        .login-container h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .login-container p {
+            color: var(--text-muted);
+            margin-bottom: 30px;
+            font-size: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 14px 16px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0,212,255,0.15);
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            width: 100%;
+            font-size: 18px;
+            padding: 16px;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 30px rgba(0,212,255,0.3);
+        }
+
+        .btn-green {
+            background: linear-gradient(135deg, #00c853, #00e676);
+            color: #1a1a1a;
+        }
+
+        .btn-whatsapp {
+            background: linear-gradient(135deg, #25D366, #128C7E);
+            color: white;
+        }
+
+        .btn-red {
+            background: linear-gradient(135deg, #d32f2f, #ff5252);
+            color: white;
+        }
+
+        .btn-orange {
+            background: linear-gradient(135deg, #f57c00, #ffab40);
+            color: #1a1a1a;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--border);
+            color: var(--text);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ============ PANTALLA DASHBOARD ============ */
+        #dashboardScreen {
+            display: none;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .top-bar {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .top-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .top-bar-left span:first-child {
+            font-size: 28px;
+        }
+
+        .top-bar h2 {
+            font-size: 20px;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .top-bar-right {
+            display: flex;
+            gap: 10px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .status-online {
+            background: rgba(0,230,118,0.15);
+            color: var(--green);
+            border: 1px solid rgba(0,230,118,0.3);
+        }
+
+        .status-offline {
+            background: rgba(255,82,82,0.15);
+            color: var(--red);
+            border: 1px solid rgba(255,82,82,0.3);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-online .status-dot { background: var(--green); }
+        .status-offline .status-dot { background: var(--red); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Panel lateral */
+        .side-panel {
+            width: 380px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            overflow-y: auto;
+        }
+
+        .panel-section {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .panel-section h3 {
+            font-size: 14px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 14px;
+        }
+
+        .person-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .person-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+        }
+
+        .person-card.active::before { background: var(--accent); }
+        .person-card.inactive::before { background: var(--red); }
+
+        .person-card:hover {
+            border-color: var(--accent);
+            transform: translateX(4px);
+        }
+
+        .person-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .person-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .avatar-1 { background: linear-gradient(135deg, #1565C0, #42A5F5); }
+        .avatar-2 { background: linear-gradient(135deg, #7B1FA2, #CE93D8); }
+
+        .person-info h4 {
+            font-size: 16px;
+            margin-bottom: 2px;
+        }
+
+        .person-info .device-name {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .person-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .detail-item {
+            background: var(--bg-primary);
+            border-radius: 8px;
+            padding: 8px 10px;
+        }
+
+        .detail-item .label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .detail-item .value {
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .person-card-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .person-card-actions .btn {
+            flex: 1;
+            padding: 8px;
+            font-size: 12px;
+            border-radius: 8px;
+        }
+
+        /* Mapa */
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-overlay-top {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+        }
+
+        .map-overlay-top .status-badge {
+            backdrop-filter: blur(10px);
+            background: rgba(26,39,51,0.9);
+        }
+
+        .map-controls {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .map-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border: none;
+            background: var(--bg-secondary);
+            color: var(--text);
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+        }
+
+        .map-btn:hover {
+            background: var(--accent);
+            color: var(--bg-primary);
+        }
+
+        /* ============ PANTALLA COMPARTIR ============ */
+        #shareScreen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            background: linear-gradient(135deg, #0f1923 0%, #1a1a3e 50%, #0f1923 100%);
+        }
+
+        .share-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 520px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        .share-container h2 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .share-container > p {
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+
+        .share-link-box {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            word-break: break-all;
+            font-size: 13px;
+            color: var(--accent);
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--accent);
+            border: none;
+            color: var(--bg-primary);
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .share-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .share-buttons .btn {
+            width: 100%;
+        }
+
+        /* ============ PANTALLA TRACK (persona monitoreada) ============ */
+        #trackScreen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            background: linear-gradient(135deg, #0f1923 0%, #1a1a3e 50%, #0f1923 100%);
+        }
+
+        .track-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 480px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        .track-status-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .track-container h2 {
+            margin-bottom: 8px;
+            font-size: 22px;
+        }
+
+        .track-container > p {
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+
+        .tracking-info {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .tracking-info .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 14px;
+        }
+
+        .tracking-info .info-row span:first-child {
+            color: var(--text-muted);
+        }
+
+        .tracking-info .info-row span:last-child {
+            font-weight: 600;
+            color: var(--green);
+        }
+
+        .pulse-ring {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 3px solid var(--green);
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            animation: pulseRing 2s infinite;
+        }
+
+        @keyframes pulseRing {
+            0% { box-shadow: 0 0 0 0 rgba(0,230,118,0.4); }
+            70% { box-shadow: 0 0 0 20px rgba(0,230,118,0); }
+            100% { box-shadow: 0 0 0 0 rgba(0,230,118,0); }
+        }
+
+        /* ============ MODAL ============ */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 440px;
+            text-align: center;
+        }
+
+        .modal h3 {
+            font-size: 20px;
+            margin-bottom: 12px;
+        }
+
+        .modal p {
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-buttons .btn {
+            flex: 1;
+        }
+
+        /* ============ NOTIFICACIÓN ============ */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 20px;
+            z-index: 99999;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.success { border-left: 4px solid var(--green); }
+        .toast.error { border-left: 4px solid var(--red); }
+        .toast.info { border-left: 4px solid var(--accent); }
+
+        /* ============ RESPONSIVE TABLET ============ */
+        @media (max-width: 1024px) {
+            .side-panel {
+                width: 320px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+
+            .side-panel {
+                width: 100%;
+                max-height: 45vh;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .login-container, .share-container, .track-container {
+                padding: 30px 20px;
+            }
+        }
+
+        /* Leaflet custom */
+        .custom-marker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .marker-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+        }
+
+        .marker-dot.p1 { background: #42A5F5; }
+        .marker-dot.p2 { background: #CE93D8; }
+
+        .leaflet-popup-content-wrapper {
+            background: var(--bg-secondary) !important;
+            color: var(--text) !important;
+            border-radius: 12px !important;
+            border: 1px solid var(--border) !important;
+        }
+
+        .leaflet-popup-tip {
+            background: var(--bg-secondary) !important;
+        }
+
+        .popup-content {
+            font-size: 14px;
+        }
+
+        .popup-content h4 {
+            margin-bottom: 4px;
+            font-size: 16px;
+        }
+
+        .popup-content p {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .popup-content .popup-time {
+            color: var(--accent);
+            font-weight: 600;
+            margin-top: 6px;
+            font-size: 12px;
+        }
+
+        .history-item {
+            background: var(--bg-primary);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .history-item .time {
+            color: var(--text-muted);
+            font-size: 11px;
+            min-width: 55px;
+        }
+
+        .history-item .location {
+            color: var(--text);
+            flex: 1;
+        }
+
+        .add-person-form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .add-person-form input {
+            padding: 12px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 14px;
+        }
+
+        .add-person-form input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-group .btn {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============ TOAST NOTIFICACIÓN ============ -->
+    <div id="toast" class="toast">
+        <span id="toastIcon">✅</span>
+        <span id="toastMsg">Acción realizada</span>
+    </div>
+
+    <!-- ============ MODAL CONFIRMACIÓN ============ -->
+    <div id="modalOverlay" class="modal-overlay">
+        <div class="modal">
+            <h3 id="modalTitle">¿Salir del monitoreo?</h3>
+            <p id="modalMsg">Se detendrá el rastreo en tiempo real de los dispositivos conectados.</p>
+            <div class="modal-buttons">
+                <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+                <button class="btn btn-red" id="modalConfirm">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ PANTALLA 1: LOGIN ============ -->
+    <div id="loginScreen">
+        <div class="login-container">
+            <div class="login-logo">📍</div>
+            <h1>GeoTracker Pro</h1>
+            <p>Plataforma de monitoreo en tiempo real para 2 dispositivos</p>
+
+            <div class="form-group">
+                <label>👤 Nombre del administrador</label>
+                <input type="text" id="adminName" placeholder="Tu nombre..." value="Administrador">
+            </div>
+
+            <div class="form-group">
+                <label>🔑 Clave de acceso</label>
+                <input type="password" id="adminPass" placeholder="Ingresa tu clave..." value="1234">
+            </div>
+
+            <button class="btn btn-primary" onclick="login()">
+                🚀 ACCEDER AL PANEL
+            </button>
+
+            <p style="margin-top: 20px; font-size: 13px; color: var(--text-muted);">
+                Demo: clave = <strong>1234</strong>
+            </p>
+        </div>
+    </div>
+
+    <!-- ============ PANTALLA 2: DASHBOARD ============ -->
+    <div id="dashboardScreen">
+        <!-- Barra superior -->
+        <div class="top-bar">
+            <div class="top-bar-left">
+                <span>📍</span>
+                <h2>GeoTracker Pro</h2>
+            </div>
+            <div class="top-bar-right">
+                <div class="status-badge status-online" id="connectionStatus">
+                    <span class="status-dot"></span>
+                    <span>En línea</span>
+                </div>
+                <button class="btn btn-whatsapp" style="padding: 8px 16px; font-size: 13px;" onclick="shareDashboard()">
+                    📱 Compartir
+                </button>
+                <button class="btn btn-red" style="padding: 8px 16px; font-size: 13px;" onclick="showExitModal()">
+                <button class="btn btn-orange" style="padding: 8px 16px; font-size: 13px;" onclick="showShareScreen()">
+                    🔗 Generar Enlace
+                </button>
+                <button class="btn btn-red" style="padding: 8px 16px; font-size: 13px;" onclick="showExitModal()">
+                    🚪 Salir
+                </button>
+            </div>
+        </div>
+
+        <!-- Contenido principal -->
+        <div class="main-content">
+            <!-- Panel lateral -->
+            <div class="side-panel">
+                <!-- Personas monitoreadas -->
+                <div class="panel-section">
+                    <h3>📱 Dispositivos Monitoreados</h3>
+
+                    <!-- Persona 1 -->
+                    <div class="person-card active" id="card1" onclick="focusPerson(0)">
+                        <div class="person-card-header">
+                            <div class="person-avatar avatar-1">👤</div>
+                            <div class="person-info">
+                                <h4 id="p1Name">Persona 1</h4>
+                                <span class="device-name" id="p1Device">📱 Dispositivo no conectado</span>
+                            </div>
+                            <span class="status-badge status-offline" id="p1Status">
+                                <span class="status-dot"></span>
+                                Offline
+                            </span>
+                        </div>
+                        <div class="person-details">
+                            <div class="detail-item">
+                                <div class="label">Latitud</div>
+                                <div class="value" id="p1Lat">--</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Longitud</div>
+                                <div class="value" id="p1Lng">--</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Velocidad</div>
+                                <div class="value" id="p1Speed">0 km/h</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Actualizado</div>
+                                <div class="value" id="p1Time">--</div>
+                            </div>
+                        </div>
+                        <div class="person-card-actions">
+                            <button class="btn btn-whatsapp" onclick="event.stopPropagation(); sendWhatsApp(0)">💬 WhatsApp</button>
+                            <button class="btn btn-outline" onclick="event.stopPropagation(); generateLink(0)">🔗 Enlace</button>
+                        </div>
+                    </div>
+
+                    <!-- Persona 2 -->
+                    <div class="person-card active" id="card2" onclick="focusPerson(1)">
+                        <div class="person-card-header">
+                            <div class="person-avatar avatar-2">👤</div>
+                            <div class="person-info">
+                                <h4 id="p2Name">Persona 2</h4>
+                                <span class="device-name" id="p2Device">📱 Dispositivo no conectado</span>
+                            </div>
+                            <span class="status-badge status-offline" id="p2Status">
+                                <span class="status-dot"></span>
+                                Offline
+                            </span>
+                        </div>
+                        <div class="person-details">
+                            <div class="detail-item">
+                                <div class="label">Latitud</div>
+                                <div class="value" id="p2Lat">--</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Longitud</div>
+                                <div class="value" id="p2Lng">--</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Velocidad</div>
+                                <div class="value" id="p2Speed">0 km/h</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="label">Actualizado</div>
+                                <div class="value" id="p2Time">--</div>
+                            </div>
+                        </div>
+                        <div class="person-card-actions">
+                            <button class="btn btn-whatsapp" onclick="event.stopPropagation(); sendWhatsApp(1)">💬 WhatsApp</button>
+                            <button class="btn btn-outline" onclick="event.stopPropagation(); generateLink(1)">🔗 Enlace</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Agregar persona -->
+                <div class="panel-section">
+                    <h3>➕ Configurar Persona</h3>
+                    <div class="add-person-form">
+                        <select id="selectPerson">
+                            <option value="0">Persona 1</option>
+                            <option value="1">Persona 2</option>
+                        </select>
+                        <input type="text" id="personNameInput" placeholder="Nombre de la persona...">
+                        <input type="text" id="personPhoneInput" placeholder="Teléfono (con código país)...">
+                        <div class="btn-group">
+                            <button class="btn btn-primary" style="font-size:13px; padding: 10px;" onclick="savePerson()">💾 Guardar</button>
+                            <button class="btn btn-green" style="font-size:13px; padding: 10px;" onclick="startTracking()">📡 Iniciar Rastreo</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historial -->
+                <div class="panel-section">
+                    <h3>🕐 Historial Reciente</h3>
+                    <div id="historyList">
+                        <div class="history-item">
+                            <span class="time">--:--</span>
+                            <span class="location">Esperando ubicación...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mapa -->
+            <div class="map-container">
+                <div class="map-overlay-top">
+                    <div class="status-badge status-online" id="mapStatus">
+                        <span class="status-dot"></span>
+                        <span>Mapa activo</span>
+                    </div>
+                </div>
+                <div id="map"></div>
+                <div class="map-controls">
+                    <button class="map-btn" onclick="zoomIn()" title="Zoom +">➕</button>
+                    <button class="map-btn" onclick="zoomOut()" title="Zoom -">➖</button>
+                    <button class="map-btn" onclick="centerMap()" title="Centrar">🎯</button>
+                    <button class="map-btn" onclick="toggleLayer()" title="Cambiar vista">🗺️</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ PANTALLA 3: COMPARTIR ENLACE ============ -->
+    <div id="shareScreen">
+        <div class="share-container">
+            <div style="font-size: 56px; margin-bottom: 16px;">🔗</div>
+            <h2>Generar Enlace de Monitoreo</h2>
+            <p>Envía este enlace a la persona que deseas monitorear. Al abrirlo, compartirá su ubicación automáticamente.</p>
+
+            <div class="form-group">
+                <label>Selecciona a quién monitorear:</label>
+                <select id="shareTarget">
+                    <option value="0">👤 Persona 1</option>
+                    <option value="1">👤 Persona 2</option>
+                </select>
+            </div>
+
+            <div class="share-link-box" id="shareLinkBox">
+                <span id="shareLinkText">Genera el enlace primero...</span>
+                <button class="copy-btn" onclick="copyLink()">📋 Copiar</button>
+            </div>
+
+            <div class="share-buttons">
+                <button class="btn btn-primary" onclick="generateShareLink()">
+                    🔗 Generar Enlace
+                </button>
+                <button class="btn btn-whatsapp" onclick="shareViaWhatsApp()">
+                    💬 Enviar por WhatsApp
+                </button>
+                <button class="btn btn-outline" onclick="backToDashboard()">
+                    ⬅️ Volver al Panel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ PANTALLA 4: TRACK (Persona monitoreada) ============ -->
+    <div id="trackScreen">
+        <div class="track-container">
+            <div class="pulse-ring">📍</div>
+            <h2>Compartiendo Ubicación</h2>
+            <p>Tu ubicación está siendo compartida en tiempo real con el administrador.</p>
+
+            <div class="tracking-info">
+                <div class="info-row">
+                    <span>Estado:</span>
+                    <span id="trackStatus" style="color: var(--green);">🟢 Activo</span>
+                </div>
+                <div class="info-row">
+                    <span>Latitud:</span>
+                    <span id="trackLat">--</span>
+                </div>
+                <div class="info-row">
+                    <span>Longitud:</span>
+                    <span id="trackLng">--</span>
+                </div>
+                <div class="info-row">
+                    <span>Última actualización:</span>
+                    <span id="trackTime">--</span>
+                </div>
+            </div>
+
+            <button class="btn btn-red" style="width: 100%;" onclick="stopTracking()">
+                ⛔ Detener y Salir
+            </button>
+
+            <p style="margin-top: 16px; font-size: 12px; color: var(--text-muted);">
+                Mantén esta página abierta para seguir compartiendo tu ubicación.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // ============ ESTADO DE LA APP ============
+        const state = {
+            loggedIn: false,
+            persons: [
+                { name: 'Persona 1', phone: '', lat: null, lng: null, speed: 0, online: false, lastUpdate: null, watchId: null },
+                { name: 'Persona 2', phone: '', lat: null, lng: null, speed: 0, online: false, lastUpdate: null, watchId: null }
+            ],
+            selectedPerson: 0,
+            map: null,
+            markers: [null, null],
+            circles: [null, null],
+            currentLayer: 'streets',
+            history: []
+        };
+
+        // ============ FUNCIONES DE NAVEGACIÓN ============
+        function showScreen(screenId) {
+            ['loginScreen', 'dashboardScreen', 'shareScreen', 'trackScreen'].forEach(id => {
+                document.getElementById(id).style.display = id === screenId ? 'flex' : 'none';
+            });
+        }
+
+        function login() {
+            const pass = document.getElementById('adminPass').value;
+            if (pass !== '1234') {
+                showToast('❌ Clave incorrecta', 'error');
+                return;
+            }
+            state.loggedIn = true;
+            showScreen('dashboardScreen');
+            initMap();
+            loadSavedData();
+            showToast('✅ Bienvenido al panel de monitoreo', 'success');
+        }
+
+        function logout() {
+            closeModal();
+            state.persons.forEach(p => {
+                if (p.watchId) navigator.geolocation.clearWatch(p.watchId);
+            });
+            state.loggedIn = false;
+            showScreen('loginScreen');
+            showToast('👋 Sesión cerrada', 'info');
+        }
+
+        function showExitModal() {
+            document.getElementById('modalTitle').textContent = '¿Salir del monitoreo?';
+            document.getElementById('modalMsg').textContent = 'Se detendrá el rastreo en tiempo real de los dispositivos conectados.';
+            document.getElementById('modalConfirm').onclick = logout;
+            document.getElementById('modalOverlay').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('show');
+        }
+
+        function showShareScreen() {
+            showScreen('shareScreen');
+        }
+
+        function backToDashboard() {
+            showScreen('dashboardScreen');
+        }
+
+        // ============ MAPA ============
+        function initMap() {
+            if (state.map) return;
+
+            state.map = L.map('map', {
+                zoomControl: false,
+                attributionControl: true
+            }).setView([19.4326, -99.1332], 13);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(state.map);
+
+            // Marcadores personalizados
+            const markerIcon1 = L.divIcon({
+                className: 'custom-marker',
+                html: '<div class="marker-dot p1"></div>',
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+            });
+
+            const markerIcon2 = L.divIcon({
+                className: 'custom-marker',
+                html: '<div class="marker-dot p2"></div>',
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+            });
+
+            state.markers[0] = L.marker([19.4326, -99.1332], { icon: markerIcon1 }).addTo(state.map)
+                .bindPopup('<div class="popup-content"><h4>👤 Persona 1</h4><p>Esperando ubicación...</p></div>');
+
+            state.markers[1] = L.marker([19.45, -99.15], { icon: markerIcon2 }).addTo(state.map)
+                .bindPopup('<div class="popup-content"><h4>👤 Persona 2</h4><p>Esperando ubicación...</p></div>');
+
+            setTimeout(() => state.map.invalidateSize(), 300);
+        }
+
+        function zoomIn() { state.map.zoomIn(); }
+        function zoomOut() { state.map.zoomOut(); }
+
+        function centerMap() {
+            const positions = state.persons.filter(p => p.lat !== null).map(p => [p.lat, p.lng]);
+            if (positions.length > 0) {
+                const group = L.featureGroup(positions.map(pos => L.marker(pos)));
+                state.map.fitBounds(group.getBounds().pad(0.3));
+            }
+        }
+
+        function toggleLayer() {
+            if (state.currentLayer === 'streets') {
+                state.map.eachLayer(l => { if (l._url) state.map.removeLayer(l); });
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: '© Esri'
+                }).addTo(state.map);
+                state.currentLayer = 'satellite';
+                showToast('🛰️ Vista satélite activada', 'info');
+            } else {
+                state.map.eachLayer(l => { if (l._url) state.map.removeLayer(l); });
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap'
+                }).addTo(state.map);
+                state.currentLayer = 'streets';
+                showToast('🗺️ Vista calles activada', 'info');
+            }
+        }
+
+        function focusPerson(index) {
+            state.selectedPerson = index;
+            const p = state.persons[index];
+            if (p.lat !== null) {
+                state.map.setView([p.lat, p.lng], 16);
+            }
+            // Resaltar card
+            document.querySelectorAll('.person-card').forEach((c, i) => {
+                c.style.borderColor = i === index ? 'var(--accent)' : 'var(--border)';
+            });
+        }
+
+        // ============ CONFIGURAR PERSONA ============
+        function savePerson() {
+            const idx = parseInt(document.getElementById('selectPerson').value);
+            const name = document.getElementById('personNameInput').value.trim();
+            const phone = document.getElementById('personPhoneInput').value.trim();
+
+            if (!name) {
+                showToast('⚠️ Ingresa un nombre', 'error');
+                return;
+            }
+
+            state.persons[idx].name = name;
+            state.persons[idx].phone = phone;
+
+            document.getElementById(`p${idx + 1}Name`).textContent = name;
+
+            saveData();
+            showToast(`✅ ${name} configurado correctamente`, 'success');
+        }
+
+        // ============ RASTREO EN TIEMPO REAL ============
+        function startTracking() {
+            const idx = parseInt(document.getElementById('selectPerson').value);
+
+            if (!navigator.geolocation) {
+                showToast('❌ Tu navegador no soporta geolocalización', 'error');
+                return;
+            }
+
+            const p = state.persons[idx];
+
+            if (p.watchId) {
+                navigator.geolocation.clearWatch(p.watchId);
+            }
+
+            p.watchId = navigator.geolocation.watchPosition(
+                (position) => {
+                    p.lat = position.coords.latitude;
+                    p.lng = position.coords.longitude;
+                    p.speed = position.coords.speed ? (position.coords.speed * 3.6).toFixed(1) : 0;
+                    p.online = true;
+                    p.lastUpdate = new Date();
+
+                    updatePersonUI(idx);
+                    updateMarker(idx);
+                    addHistory(idx);
+                    saveData();
+                },
+                (error) => {
+                    showToast(`❌ Error de ubicación: ${error.message}`, 'error');
+                    p.online = false;
+                    updatePersonUI(idx);
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 5000
+                }
+            );
+
+            showToast(`📡 Rastreo iniciado para ${p.name}`, 'success');
+        }
+
+        function updatePersonUI(idx) {
+            const p = state.persons[idx];
+            const num = idx + 1;
+
+            document.getElementById(`p${num}Lat`).textContent = p.lat !== null ? p.lat.toFixed(6) : '--';
+            document.getElementById(`p${num}Lng`).textContent = p.lng !== null ? p.lng.toFixed(6) : '--';
+            document.getElementById(`p${num}Speed`).textContent = p.speed + ' km/h';
+            document.getElementById(`p${num}Time`).textContent = p.lastUpdate ? p.lastUpdate.toLocaleTimeString() : '--';
+            document.getElementById(`p${num}Device`).textContent = p.online ? '📱 Conectado' : '📱 Desconectado';
+
+            const statusEl = document.getElementById(`p${num}Status`);
+            const cardEl = document.getElementById(`card${num}`);
+
+            if (p.online) {
+                statusEl.className = 'status-badge status-online';
+                statusEl.innerHTML = '<span class="status-dot"></span> Online';
+                cardEl.className = 'person-card active';
+            } else {
+                statusEl.className = 'status-badge status-offline';
+                statusEl.innerHTML = '<span class="status-dot"></span> Offline';
+                cardEl.className = 'person-card inactive';
+            }
+        }
+
+        function updateMarker(idx) {
+            const p = state.persons[idx];
+            if (p.lat === null) return;
+
+            state.markers[idx].setLatLng([p.lat, p.lng]);
+
+            const accuracy = p.lastUpdate ? p.lastUpdate.toLocaleTimeString() : '--';
+            state.markers[idx].setPopupContent(`
+                <div class="popup-content">
+                    <h4>${p.name}</h4>
+                    <p>📍 ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</p>
+                    <p>🚗 ${p.speed} km/h</p>
+                    <div class="popup-time">🕐 Actualizado: ${accuracy}</div>
+                </div>
+            `);
+
+            // Círculo de precisión
+            if (state.circles[idx]) state.map.removeLayer(state.circles[idx]);
+            state.circles[idx] = L.circle([p.lat, p.lng], {
+                radius: 50,
+                color: idx === 0 ? '#42A5F5' : '#CE93D8',
+                fillColor: idx === 0 ? '#42A5F5' : '#CE93D8',
+                fillOpacity: 0.1,
+                weight: 1
+            }).addTo(state.map);
+        }
+
+        function addHistory(idx) {
+            const p = state.persons[idx];
+            const time = p.lastUpdate.toLocaleTimeString();
+            const location = `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`;
+
+            state.history.unshift({ time, name: p.name, location });
+            if (state.history.length > 10) state.history.pop();
+
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('historyList');
+            container.innerHTML = state.history.map(h => `
+                <div class="history-item">
+                    <span class="time">${h.time}</span>
+                    <span class="location">📍 ${h.name} - ${h.location}</span>
+                </div>
+            `).join('');
+        }
+
+        // ============ COMPARTIR POR WHATSAPP ============
+        function sendWhatsApp(idx) {
+            const p = state.persons[idx];
+            const phone = p.phone || '';
+
+            let message = `📍 *GeoTracker - Ubicación de ${p.name}*\n\n`;
+
+            if (p.lat !== null) {
+                message += `📍 Lat: ${p.lat.toFixed(6)}\n`;
+                message += `📍 Lng: ${p.lng.toFixed(6)}\n`;
+                message += `🗺️ Ver en mapa: https://www.google.com/maps?q=${p.lat},${p.lng}\n`;
+                message += `🚗 Velocidad: ${p.speed} km/h\n`;
+                message += `🕐 Actualizado: ${p.lastUpdate ? p.lastUpdate.toLocaleTimeString() : '--'}\n`;
+            } else {
+                message += `⏳ Esperando ubicación...`;
+            }
+
+            const url = phone
+                ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+                : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+            window.open(url, '_blank');
+            showToast('💬 Abriendo WhatsApp...', 'success');
+        }
+
+        function shareDashboard() {
+            const url = window.location.href;
+            const message = `📍 *GeoTracker Pro* - Accede al panel de monitoreo:\n${url}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
+        }
+
+        // ============ GENERAR ENLACE DE MONITOREO ============
+        function generateLink(idx) {
+            const baseUrl = window.location.origin + window.location.pathname;
+            const link = `${baseUrl}?track=${idx}&session=${Date.now()}`;
+
+            document.getElementById('shareTarget').value = idx;
+            document.getElementById('shareLinkText').textContent = link;
+
+            showScreen('shareScreen');
+            showToast('🔗 Enlace generado', 'success');
+        }
+
+        function generateShareLink() {
+            const idx = parseInt(document.getElementById('shareTarget').value);
+            const baseUrl = window.location.origin + window.location.pathname;
+            const link = `${baseUrl}?track=${idx}&session=${Date.now()}`;
+
+            document.getElementById('shareLinkText').textContent = link;
+            showToast('🔗 Enlace generado correctamente', 'success');
+        }
+
+        function copyLink() {
+            const text = document.getElementById('shareLinkText').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('📋 Enlace copiado al portapapeles', 'success');
+            }).catch(() => {
+                // Fallback
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('📋 Enlace copiado', 'success');
+            });
+        }
+
+        function shareViaWhatsApp() {
+            const idx = parseInt(document.getElementById('shareTarget').value);
+            const p = state.persons[idx];
+            const link = document.getElementById('shareLinkText').textContent;
+            const phone = p.phone || '';
+
+            const message = `📍 *GeoTracker - Compartir Ubicación*\n\nHola ${p.name}, por favor abre este enlace para compartir tu ubicación en tiempo real:\n\n${link}\n\n⚠️ Mantén la página abierta.`;
+
+            const url = phone
+                ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+                : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+            window.open(url, '_blank');
+        }
+
+        // ============ PANTALLA TRACK (Persona monitoreada) ============
+        function startTrackMode(personIdx) {
+            showScreen('trackScreen');
+
+            if (!navigator.geolocation) {
+                document.getElementById('trackStatus').textContent = '🔴 Sin soporte GPS';
+                return;
+            }
+
+            const watchId = navigator.geolocation.watchPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+
+                    document.getElementById('trackLat').textContent = lat.toFixed(6);
+                    document.getElementById('trackLng').textContent = lng.toFixed(6);
+                    document.getElementById('trackTime').textContent = new Date().toLocaleTimeString();
+                    document.getElementById('trackStatus').innerHTML = '🟢 Activo';
+
+                    // Guardar en localStorage para que el dashboard lo lea
+                    const trackData = {
+                        lat, lng,
+                        time: new Date().toISOString(),
+                        personIdx
+                    };
+                    localStorage.setItem(`geotracker_pos_${personIdx}`, JSON.stringify(trackData));
+                },
+                (error) => {
+                    document.getElementById('trackStatus').textContent = '🔴 Error GPS';
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 3000
+                }
+            );
+
+            // Guardar watchId
+            localStorage.setItem(`geotracker_watch_${personIdx}`, watchId);
+        }
+
+        function stopTracking() {
+            const params = new URLSearchParams(window.location.search);
+            const personIdx = parseInt(params.get('track'));
+
+            if (personIdx !== null) {
+                const watchId = localStorage.getItem(`geotracker_watch_${personIdx}`);
+                if (watchId) navigator.geolocation.clearWatch(parseInt(watchId));
+            }
+
+            localStorage.removeItem(`geotracker_pos_${personIdx}`);
+            localStorage.removeItem(`geotracker_watch_${personIdx}`);
+
+            window.location.href = window.location.pathname;
+        }
+
+        // ============ POLL: Leer posiciones del localStorage ============
+        function pollPositions() {
+            if (!state.loggedIn) return;
+
+            state.persons.forEach((p, idx) => {
+                const data = localStorage.getItem(`geotracker_pos_${idx}`);
+                if (data) {
+                    const parsed = JSON.parse(data);
+                    const timeDiff = Date.now() - new Date(parsed.time).getTime();
+
+                    // Solo actualizar si los datos son recientes (menos de 30 seg)
+                    if (timeDiff < 30000) {
+                        p.lat = parsed.lat;
+                        p.lng = parsed.lng;
+                        p.online = true;
+                        p.lastUpdate = new Date(parsed.time);
+
+                        updatePersonUI(idx);
+                        updateMarker(idx);
+                    } else {
+                        p.online = false;
+                        updatePersonUI(idx);
+                    }
+                }
+            });
+        }
+
+        // ============ PERSISTENCIA ============
+        function saveData() {
+            const data = state.persons.map(p => ({
+                name: p.name,
+                phone: p.phone
+            }));
+            localStorage.setItem('geotracker_config', JSON.stringify(data));
+        }
+
+        function loadSavedData() {
+            const saved = localStorage.getItem('geotracker_config');
+            if (saved) {
+                const data = JSON.parse(saved);
+                data.forEach((d, i) => {
+                    if (state.persons[i]) {
+                        state.persons[i].name = d.name || state.persons[i].name;
+                        state.persons[i].phone = d.phone || '';
+
+                        document.getElementById(`p${i + 1}Name`).textContent = state.persons[i].name;
+                    }
+                });
+            }
+        }
+
+        // ============ TOAST ============
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMsg');
+
+            toast.className = `toast ${type}`;
+            msg.textContent = message;
+
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => toast.classList.remove('show'), 3500);
+        }
+
+        // ============ INICIALIZACIÓN ============
+        window.addEventListener('load', () => {
+            const params = new URLSearchParams(window.location.search);
+            const trackParam = params.get('track');
+
+            if (trackParam !== null) {
+                // Modo track: la persona monitoreada abrió el enlace
+                const personIdx = parseInt(trackParam);
+                if (!isNaN(personIdx)) {
+                    startTrackMode(personIdx);
+                    return;
+                }
+            }
+
+            // Modo normal: mostrar login
+            showScreen('loginScreen');
+        });
+
+        // Poll cada 3 segundos
+        setInterval(pollPositions, 3000);
+
+        // Detectar cambios en localStorage (otra pestaña)
+        window.addEventListener('storage', (e) => {
+            if (e.key && e.key.startsWith('geotracker_pos_')) {
+                pollPositions();
+            }
+        });
+    </script>
+</body>
+</html>
